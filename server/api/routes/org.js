@@ -12,5 +12,5 @@ router.put('/orgs/:id', AuthService.checkAuth, OrgController.updateOrg);
 router.delete('/orgs/:id', AuthService.checkAuth, OrgController.deleteOrg);
 router.post("/saving/add", AuthService.checkAuth, SavingController.addSaving);
 router.get("/:org_id/saving/fetch", AuthService.checkAuth, SavingController.loadSaving);
-router.get(':org_id/members/:user_id/savings', AuthService.checkAuth, SavingController.loadSaving);
+router.get('/:org_id/members/:user_id/savings', AuthService.checkAuth, SavingController.loadSaving);
 module.exports = router;
