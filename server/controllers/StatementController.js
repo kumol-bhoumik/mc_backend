@@ -77,6 +77,16 @@ class StatementController{
             return error(res, err);
         }
     }
+
+    async getQuantity(req, res, next) {
+        try{
+            let orgId = req.params.org_id;
+            let statements = await Statement.countDocuments({org_id: orgId});
+            return success(res, "success", statements);
+        } catch(err){
+            return error(res, err);
+        }
+    }
 }
 
 module.exports = new StatementController();
