@@ -87,6 +87,39 @@ class StatementController{
             return error(res, err);
         }
     }
+
+    async dashboardDetails(req, res, next) {
+        try{
+            let orgId = req.params.org_id;
+            let statements = await Statement.countDocuments({org_id: orgId});
+            let { start, end } = monthRange(moment().format("YYYY-MM-DD")); 
+            let [saving, instalment, loan] = await Promise.all([
+                Saving.aggregate([
+                    { $match: { org_id: orgId, date: { $gte: start, $lt: end } } },
+                    { $group: { _id: "$saving_type", total: { $sum: "$amount" } , quantity: { $sum: 1} } },
+                ]),
+                Installment.aggregate([
+                    { $match: { org_id: orgId, date: { $gte: start, $lt: end } } },
+                    { $group: { _id: null, total: { $sum: "$amount" } , quantity: { $sum: 1} } },
+                ]),
+                Loan.aggregate([
+                    { $match: { org: orgId, applied: { $gte: start, $lt: end } } },
+                    { $group: { _id: null, total: { $sum: "$amount" }, quantity: { $sum: 1} } },
+                ])])
+            let statement = {
+                statements,
+                receivedSaving: saving[0]?.quantity,
+                savingAmount: saving[0]?.total,
+                collectionQuantity: instalment[0]?.quantity,
+                collectionAmount: instalment[0]?.total,
+                disburseLoan: loan[0]?.quantity,
+                loanAmount: loan[0]?.total
+            }
+            return success(res, "success", statement);
+        } catch(err){
+            return error(res, err);
+        }
+    }
 }
 
 module.exports = new StatementController();
