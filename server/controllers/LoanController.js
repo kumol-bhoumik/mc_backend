@@ -52,7 +52,7 @@ class LoanController {
             }
             if(updateData.paidCount){
                 await InstallmentService.createInstallment({
-                    date: moment(updatedLoan.applied).add(updateData.paidCount, "month").format("YYYY-MM-DD"),
+                    date: moment().format("YYYY-MM-DD"),
                     loan_id: updatedLoan.loan_id,
                     org_id: updatedLoan.org,
                     amount: updatedLoan.amount/10
