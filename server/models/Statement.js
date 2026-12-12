@@ -19,6 +19,14 @@ const statementSchema = new mongoose.Schema({
     },
     created_by: {
         type: String
+    },
+    expected_saving: {
+        type: Number,
+        default: 0
+    },
+    next_outstanding: {
+        type: Number,
+        default: 0
     }
 }, { timestamps: true });
 

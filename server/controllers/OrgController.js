@@ -1,6 +1,7 @@
 const Org = require('../models/Org');
 const { success, error, badRequest } = require('../utils/httpresponse');
 const UserService = require('../services/UserService');
+const Statement = require('../models/Statement');
 class OrgController {
     async createOrg(req, res) {
         try {
@@ -103,7 +104,14 @@ class OrgController {
         try {
             const { id } = req.params;
             const members = await UserService.getOrgUser({ "org.org_id": id });
-
+            const statement = await Statement.find({ org_id: id }).sort({ date: -1 }).limit(1);
+            if (statement.length > 0) {
+                const lastStatement = statement[0];
+                members.forEach(member => {
+                    member.savings = member.savings || 0;
+                    member.due = lastStatement.expected_saving - member.savings || 0;
+                });
+            }
             if (!members) {
                 return badRequest(res, 'Organization members not found');
             }

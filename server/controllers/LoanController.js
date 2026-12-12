@@ -135,7 +135,17 @@ class LoanController {
                     $limit: parseInt(limit)
                 })
             }
-            const loans = await Loan.aggregate(aggregationPipeLine)
+            const loanList = await Loan.aggregate(aggregationPipeLine)
+            const loans = loanList.map(loan => {
+                let modifiedLoan = {...loan, due: 0};
+                if(loan.status === "running"){
+                    let baseDate = moment(loan.base, "YYYY-MM-DD");
+                    let currentDate = moment();
+                    let monthsPassed = currentDate.diff(baseDate, 'months');
+                    modifiedLoan.due = (monthsPassed - loan.paidCount) * (loan.amount / 10);
+                }
+                return modifiedLoan;
+            });
             // const loans = await Loan.find(query).skip(skip).limit(parseInt(limit));
             const totalLoans = await Loan.countDocuments( query );
             const totalPages = Math.ceil(totalLoans / limit);
