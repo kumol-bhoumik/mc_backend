@@ -2,6 +2,7 @@ const Loan = require('../models/Loan');
 const moment = require('moment');
 const { success, error, notFound } = require('../utils/httpresponse');
 const InstallmentService = require('../services/InstallmentService');
+const StatementService = require('../services/StatementService');
 
 class LoanController {
     // Create a new loan
@@ -50,13 +51,17 @@ class LoanController {
             if (!updatedLoan) {
                 return notFound(res, 'Loan not found');
             }
+            if(updateData.status === 'running' && updatedLoan.paidCount === 0){
+                await StatementService.generateStatement(updatedLoan.applied, updatedLoan.org, req.user);
+            }
             if(updateData.paidCount){
                 await InstallmentService.createInstallment({
                     date: moment().format("YYYY-MM-DD"),
                     loan_id: updatedLoan.loan_id,
                     org_id: updatedLoan.org,
                     amount: updatedLoan.amount/10
-                })
+                });
+                await StatementService.generateStatement(moment().format("YYYY-MM-DD"), updatedLoan.org, req.user);
             }
             return success(res, 'Loan updated successfully', updatedLoan);
         } catch (err) {

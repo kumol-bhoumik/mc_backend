@@ -5,6 +5,8 @@ const Saving = require("../models/Saving");
 const User = require("../models/User");
 const TERM = 12;
 
+const StatementService = require("../services/StatementService");
+
 const { success, error } = require("../utils/httpresponse");
 const moment = require("moment-timezone");
 
@@ -28,67 +30,7 @@ class StatementController{
         try{
             let date = req.query.date;
             let orgId = req.params.org_id;
-            let { start, end } = monthRange(date);
-            const [byType, inst, loanAgg, loans] = await Promise.all([
-                Saving.aggregate([
-                    { $match: { org_id: orgId, date: { $gte: start, $lt: end } } },
-                    { $group: { _id: "$saving_type", total: { $sum: "$amount" } } },
-                ]),
-                Installment.aggregate([
-                    { $match: { org_id: orgId, date: { $gte: start, $lt: end } } },
-                    { $group: { _id: null, total: { $sum: "$amount" } } },
-                ]),
-                Loan.aggregate([
-                    { $match: { org: orgId, applied: { $gte: start, $lt: end } } },
-                    { $group: { _id: null, total: { $sum: "$amount" } } },
-                ]),
-                Loan.aggregate([
-                    { $match: { org: orgId } }
-                ])
-            ]);
-
-            const lastMonth = moment(date).subtract(1, "month").format("YYYY-MM-DD");
-            let lastDate = monthRange(lastMonth);
-            const lastMonthStatement = await Statement.findOne({org_id: orgId, date:{$gte: lastDate.start, $lte: lastDate.end}});
-            const pick = (type) => byType.find((r) => r._id === type)?.total || 0;
-
-            const isExist = await Statement.findOne({date:{$gte: start, $lte: end}, org_id: orgId});
-            let installment = inst[0]?.total || 0;
-            let savings = pick("member_saving");
-            let prev_holding = lastMonthStatement?.holding || 0;
-            let total_loan = loanAgg[0]?.total || 0;
-            let total = installment + savings + prev_holding;
-            let {outstanding, paid} = loans.reduce(
-                    (a, l) => {
-                        const c = calc(l);
-                        a.paid += c.paid;
-                        if (l.status === 'running') {
-                            a.outstanding += c.inst;
-                        }
-                        return a;
-                    },
-                    { outstanding: 0, paid: 0 }
-                );
-            let data = {
-                installment,
-                savings,
-                prev_holding,
-                total_loan,
-                total,
-                holding: total - total_loan,
-                org_id: orgId,
-                created_by: req?.user?.id || "",
-                expected_saving: lastMonthStatement?.expected_saving + 1000,
-                next_outstanding: outstanding,
-                date: moment(start).add(9, "days").format("YYYY-MM-DD")
-            };
-            if(isExist){
-                await Statement.findOneAndUpdate({id: isExist.id}, data);
-            } else {
-                let newStatement = new Statement(data);
-                newStatement.id = newStatement._id;
-                await newStatement.save();
-            }
+            let data = await StatementService.generateStatement(date, orgId, req.user);
             return success(res, "created", data);
         } catch(err){
             return error(res, err);
@@ -117,13 +59,8 @@ class StatementController{
     async dashboardDetails(req, res, next) {
         try{
             let orgId = req.params.org_id;
-            let statements = await Statement.countDocuments({org_id: orgId});
             let { start, end } = monthRange(moment().format("YYYY-MM-DD")); 
-            let [members, saving, instalment, loan, loans, lastStatement] = await Promise.all([
-                User.aggregate([
-                    { $match: { "org.org_id": orgId } },
-                    { $group: { _id: null, members: { $sum: 1 }, savings: { $sum: "$savings" } } },
-                ]),
+            let [saving, instalment, loan, loans, lastStatement] = await Promise.all([
                 Saving.aggregate([
                     { $match: { org_id: orgId, date: { $gte: start, $lt: end } } },
                     { $group: { _id: "$saving_type", total: { $sum: "$amount" } , quantity: { $sum: 1} } },
@@ -175,9 +112,8 @@ class StatementController{
                     },
                     { paid: 0, outstanding: 0, running: 0, requested: 0, totalOutstanding: 0, requestedAmount: 0, runningAmount: 0, disbursed: 0, profit: 0, collected: 0, receivable: 0, rProfit: 0, cProfit: 0, total: 0}
                 );
-                let latestStatement = moment().day() > 10 ? lastStatement[0] : lastStatement[1];
+                let latestStatement = Number(moment().format("DD")) > 10 ? lastStatement[0] : lastStatement[1];
             let statement = {
-                statements,
                 receivedSaving: saving[0]?.quantity,
                 savingAmount: saving[0]?.total,
                 collectionQuantity: instalment[0]?.quantity,
@@ -186,8 +122,8 @@ class StatementController{
                 loanAmount: loan[0]?.total,
                 paid: data.paid,
                 outstanding: latestStatement?.next_outstanding || 0,
-                nextDisbursable: latestStatement?.next_outstanding || 0 + latestStatement?.holding || 0 + 10000,
-                due: lastStatement[1]?.next_outstanding || 0 - instalment[0]?.total || 0,
+                nextDisbursable: (latestStatement?.next_outstanding || 0) + (latestStatement?.holding || 0) + 10000,
+                due: (lastStatement[1]?.next_outstanding || 0) - (instalment[0]?.total || 0),
                 running: data.running,
                 requested: data.requested,
                 totalOutstanding: data.totalOutstanding,

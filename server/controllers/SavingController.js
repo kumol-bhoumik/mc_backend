@@ -6,6 +6,7 @@ class SavingController{
         try{
             const userId = req.user.id;
             let data = await savingService.createSaving({...req.body, created_by: userId});
+            await StatementService.generateStatement(req.body.date, req.body.org_id, req.user);
             return success(res, "successfully created ", data, 201);
         }catch(err){
             return error(res, err);
