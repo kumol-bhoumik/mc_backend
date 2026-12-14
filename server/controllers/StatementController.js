@@ -144,6 +144,47 @@ class StatementController{
             return error(res, err);
         }
     }
+
+    async getInstallments(req, res, next) {
+        try{
+            let statementId = req.params.statement_id;
+            let statement = await Statement.findOne({id: statementId});
+            const { start, end } = monthRange(statement.date);
+            let installments = await Installment.aggregate([
+                { $match: { org_id: statement.org_id, date: { $gte: start, $lt: end } } },
+                { $lookup: { from: "loans", localField: "loan_id", foreignField: "loan_id", as: "details" } },
+                {
+                    $project: {
+                        _id: 0,
+                        date: 1,
+                        amount: 1,
+                        loan_id: 1,
+                        user_name: { $ifNull: [{ $first: "$details.name" }, ""] },
+                        loan_amount: { $ifNull: [{ $first: "$details.amount" }, 0] },
+                        loan_status: { $ifNull: [{ $first: "$details.status" }, ""] },
+                        loan_date: { $ifNull: [{ $first: "$details.applied" }, ""] }
+                    }
+                }
+            ]);
+            return success(res, "success", installments);
+        } catch(err){
+            return error(res, err);
+        }
+    }
+
+    async getLoans(req, res, next) {
+        try{
+            let statementId = req.params.statement_id;
+            let statement = await Statement.findOne({id: statementId});
+            const { start, end } = monthRange(statement.date);
+            let loans = await Loan.find({ applied: { $gte: start, $lt: end }}).sort({applied: 1}).select({
+                    user_name: "$name", loan_id: 1, amount: 1, date: "$applied"
+                });
+            return success(res, "success", loans);
+        } catch(err){
+            return error(res, err);
+        }
+    }
 }
 
 module.exports = new StatementController();

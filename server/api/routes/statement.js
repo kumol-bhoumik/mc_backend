@@ -6,4 +6,6 @@ router.get('/orgs/:org_id/create', statementController.generateStatement);
 router.get('/orgs/:org_id/load', AuthService.checkAuth, statementController.getStatements);
 router.get('/orgs/:org_id/quantity', AuthService.checkAuth, statementController.getQuantity);
 router.get('/orgs/:org_id/details', statementController.dashboardDetails);
+router.get('/orgs/:statement_id/installments', statementController.getInstallments);
+router.get('/orgs/:statement_id/loans', statementController.getLoans);
 module.exports = router;
