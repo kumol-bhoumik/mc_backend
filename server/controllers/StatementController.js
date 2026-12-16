@@ -60,7 +60,9 @@ class StatementController{
         try{
             let orgId = req.params.org_id;
             let { start, end } = monthRange(moment().format("YYYY-MM-DD")); 
-            let [saving, instalment, loan, loans, lastStatement] = await Promise.all([
+            //const lastLoan = await ;
+            //const newId = lastLoan.length > 0 ? `L-${parseInt(lastLoan[0].loan_id.split('-')[1]) + 1}` : 'L-1001';
+            let [saving, instalment, loan, loans, lastStatement, lastLoan] = await Promise.all([
                 Saving.aggregate([
                     { $match: { org_id: orgId, date: { $gte: start, $lt: end } } },
                     { $group: { _id: "$saving_type", total: { $sum: "$amount" } , quantity: { $sum: 1} } },
@@ -80,7 +82,8 @@ class StatementController{
                     { $match: { org_id: orgId } },
                     { $sort: { date: -1 } },
                     { $limit: 2 }
-                ])
+                ]),
+                Loan.find({}).sort({ loan_id: -1 }).limit(1)
             ])
 
             const data = loans.reduce(
@@ -136,8 +139,10 @@ class StatementController{
                 cProfit: data.cProfit,
                 rProfit: data.rProfit,
                 total: data.total,
-                holding: latestStatement?.holding || 0
+                holding: latestStatement?.holding || 0,
+                lastLoanId: lastLoan.length > 0 ? lastLoan[0].loan_id : 'L-1000'
             };
+
 
             return success(res, "success", statement);
         } catch(err){

@@ -1,6 +1,6 @@
 const Loan = require('../models/Loan');
 const moment = require('moment');
-const { success, error, notFound } = require('../utils/httpresponse');
+const { success, error, notFound, badRequest } = require('../utils/httpresponse');
 const InstallmentService = require('../services/InstallmentService');
 const StatementService = require('../services/StatementService');
 
@@ -8,12 +8,41 @@ class LoanController {
     // Create a new loan
     async createLoan(req, res) {
         try {
-            const { name, nid, address, occupation, purpose, amount, applied, phone, rate, startDate, status, guarantor, gPhone, gNid, relation, org } = req.body;
-            const totalLoans = await Loan.countDocuments();
+            const { loan_id, id, name, nid, address, occupation, purpose, amount, applied, phone, rate, startDate, status, guarantor, gPhone, gNid, relation, org } = req.body;
+            let existingLoan = await Loan.findOne({ $or: [{ id: loan_id }, { loan_id: loan_id }] });
             const base = moment(applied, 'YYYY-MM-DD').date(5).format('YYYY-MM-DD');
+            if (existingLoan) {
+                // let modified = await Loan.updateOne({ $or: [{ id: loan_id }, { loan_id: loan_id }] }, {
+                //     name,
+                //     id: id,
+                //     loan_id: loan_id,
+                //     nid,
+                //     address,
+                //     occupation,
+                //     purpose,
+                //     amount,
+                //     applied,
+                //     base,
+                //     name,
+                //     phone,
+                //     rate,
+                //     startDate,
+                //     status,
+                //     paidCount: 0, 
+                //     guarantor,
+                //     gPhone,
+                //     gNid,
+                //     relation,
+                //     org
+                // });
+                // const savedLoan = await Loan.findOne({ loan_id: loan_id }).lean();
+                return badRequest(res, existingLoan, 'loan already exists');
+            }
+            const lastLoan = await Loan.find({}).sort({ loan_id: -1 }).limit(1);
+            const newId = lastLoan.length > 0 ? `L-${parseInt(lastLoan[0].loan_id.split('-')[1]) + 1}` : 'L-1001';
             const newRequestedLoan = new Loan({
                 id: `L-${Date.now()}`,
-                loan_id: `L-${1000 + totalLoans}`,
+                loan_id: newId,
                 name,
                 nid,
                 address,
@@ -38,7 +67,8 @@ class LoanController {
             const savedLoan = await newRequestedLoan.save();
             return success(res, 'Loan created successfully', savedLoan, 201);
         } catch (err) {
-            return error(res, 'Internal server error', err);
+            console.error('Error creating loan:', err);
+            return error(res, err, 'Internal server error');
         }
     }
 
@@ -81,7 +111,7 @@ class LoanController {
             return success(res, 'Loan retrieved successfully', loan);
         } catch (err) {
             console.error('Error retrieving loan:', err);
-            return error(res, 'Internal server error', err);
+            return error(res, err, 'Internal server error');
         }
     }
 
@@ -157,7 +187,21 @@ class LoanController {
             return success(res, 'Loans retrieved successfully', loans, 200, { page: parseInt(page), limit: parseInt(limit), total: totalLoans, totalPages });
         } catch (err) {
             console.error('Error retrieving loans:', err);
-            return error(res, 'Internal server error', err);
+            return error(res, err, 'Internal server error');
+        }
+    }
+
+    async deleteLoan(req, res) {
+        try {
+            const { id } = req.params;
+            const deletedLoan = await Loan.findOneAndDelete({loan_id: id});
+            if (!deletedLoan) {
+                return notFound(res, 'Loan not found');
+            }
+            return success(res, 'Loan deleted successfully', deletedLoan);
+        } catch (err) {
+            console.error('Error deleting loan:', err);
+            return error(res, err, 'Internal server error');
         }
     }
 }
