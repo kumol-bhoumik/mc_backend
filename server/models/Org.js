@@ -29,6 +29,14 @@ const orgSchema = new mongoose.Schema({
     next: {
         type: Number,
         default: 0
+    },
+    subscription: {
+        type: String,
+        default: 'free'
+    },
+    subscriptionExpiry: {
+        type: String,
+        default: ''
     }
 }, { timestamps: true });
 
