@@ -31,12 +31,29 @@ const orgSchema = new mongoose.Schema({
         default: 0
     },
     subscription: {
-        type: String,
-        default: 'free'
+        type: {
+            plan: {
+                type: String,
+                enum: ['free', 'standard', 'premium', "enterprise", "Free", "Standard", "Premium", "Enterprise", "Custom"],
+                default: 'free'
+            },
+            expiresAt: {
+                type: Date,
+                default: null
+            }
+        },
     },
-    subscriptionExpiry: {
-        type: String,
-        default: ''
+    settings: {
+        type: {
+            termMonths: {
+                type: Number,
+                default: 12
+            },
+            interestRate: {
+                type: Number,
+                default: 20
+            }
+        },
     }
 }, { timestamps: true });
 

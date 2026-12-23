@@ -6,4 +6,6 @@ router.use('/user', userRoute);
 router.use('/loans', loanRoute);
 router.use('/orgs', require('./routes/org'));
 router.use('/statement', require("./routes/statement"));
+router.use('/notes', require("./routes/notes"));
+
 module.exports = router;

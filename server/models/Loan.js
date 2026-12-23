@@ -53,7 +53,7 @@ const loanSchema = new mongoose.Schema(
     rate: {
       type: Number,
       required: [true, 'Interest rate is required'],
-      min: [15, 'Interest rate cannot be negative'],
+      min: [10, 'Interest rate cannot be negative'],
     },
     applied: {
       type: String,

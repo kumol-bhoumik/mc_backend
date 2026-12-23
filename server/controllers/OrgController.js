@@ -59,6 +59,8 @@ class OrgController {
             if (address) org.address = address;
             if (regNo) org.regNo = regNo;
             if (users) org.users = users;
+            if (req.body.subscription) org.subscription = req.body.subscription;
+            if (req.body.settings) org.settings = req.body.settings;
             await org.save();
             return success(res, 'Organization updated successfully', org);
         } catch (err) {
@@ -90,7 +92,7 @@ class OrgController {
             if (orgs.length === 0) {
                 return badRequest(res, 'No organization found for the user');
             }
-            const org = await Org.findOne({ id: { $in: orgs } });
+            const org = await Org.find({ id: { $in: orgs } });
             if (!org) {
                 return badRequest(res, 'Organization not found for the user');
             }
