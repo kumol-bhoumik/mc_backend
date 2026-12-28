@@ -95,19 +95,20 @@ class StatementController{
                         a.outstanding += c.inst;
                         a.totalOutstanding += c.rem;
                         a.running += 1;
-                        a.runningAmount += c.paid<l.amount ? l.amount - c.paid : 0;
+                        a.runningAmount += c.paid < l.amount ? l.amount - c.paid : 0;
                         a.disbursed += l.amount;
                         a.collected += c.paid;
-                        a.receivable += c.mat
+                        a.receivable += c.mat;
                         a.cProfit += (c.mProfit * l.paidCount);
-                        a.rProfit += (c.mProfit * (12 - l.paidCount))
+                        a.rProfit += (c.mProfit * (12 - l.paidCount));
+                        a.profit += l.paidCount === 11 ? c.inst : 0;
                     }
                     if (l.status === 'pending' || l.status === 'approved') {
                         a.requested += 1;
                         a.requestedAmount += l.amount;
                     }
                     if(l.status === 'completed'){
-                        // a.cProfit += c.inst * 2;
+                        // a.cProfit += c.inst * 2;x
                         a.total += 1;
                         a.profit += c.profit;
                     }
