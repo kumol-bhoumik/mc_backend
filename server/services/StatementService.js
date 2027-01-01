@@ -68,17 +68,18 @@ class StatementService {
             },
             { outstanding: 0, paid: 0 }
         );
+
     let data = {
-        installment,
-        savings,
-        prev_holding,
-        total_loan,
-        total,
-        holding: total - total_loan,
+        installment: installment || 0,
+        savings : savings || 0,
+        prev_holding : prev_holding || 0,
+        total_loan: total_loan || 0,
+        total : total ? total : 0,
+        holding: total && total_loan ? total - total_loan : 0,
         org_id: orgId,
         created_by: user?.id || "",
-        expected_saving: lastMonthStatement?.expected_saving + 1000,
-        next_outstanding: outstanding,
+        expected_saving: lastMonthStatement ? lastMonthStatement?.expected_saving + 1000 : 0,
+        next_outstanding: outstanding || 0,
         date: moment(start).add(9, "days").format("YYYY-MM-DD")
     };
     if(isExist){
